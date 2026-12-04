@@ -1,0 +1,13 @@
+sample_id	donor_id	condition	source_condition	n_retained_T_cells
+HD2	HD2	Healthy	HD	588
+HD3	HD3	Healthy	HD	317
+HD4	HD4	Healthy	HD	1132
+T10	T10	MM	MM	1704
+T11	T11	MM	MM	930
+T12	T12	MM	MM	1799
+T2	T2	MM	MM	777
+T4	T4	MM	MM	482
+T5	T5	MM	MM	197
+T7	T7	MM	MM	878
+T8	T8	MM	MM	1792
+T9	T9	MM	MM	338

@@ -1,0 +1,12 @@
+status=STOPPED_BEFORE_QC: mixed FACS input; no explicit per-cell T-cell annotation in object metadata
+object_class=Seurat
+features=26188
+barcodes=75753
+metadata_columns=orig.ident,nCount_RNA,nFeature_RNA,origin,percent.mt,clonotype_id,cdr3s_aa,clonotype,RNA_snn_res.0.5,seurat_clusters,RNA_snn_res.1
+explicit_cell_annotation_columns=NONE
+object_cells=75753
+selected_MM_donors=9
+selected_HD_donors=3
+cell_qc_performed=NO
+pseudobulk_aggregation_performed=NO
+expression_layers_extracted=NO

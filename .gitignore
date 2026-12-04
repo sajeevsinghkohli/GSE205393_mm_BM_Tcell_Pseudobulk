@@ -1,0 +1,20 @@
+# Large raw public source data are downloaded by scripts/1_download_data.py.
+Data/raw/*
+!Data/raw/.gitkeep
+
+# Local Python environments and caches.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Pipeline markers, partial downloads, and editor/OS temporary files.
+.pipeline-run.*
+*.part
+*.tmp
+*~
+.DS_Store
+Thumbs.db

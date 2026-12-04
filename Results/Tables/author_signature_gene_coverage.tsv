@@ -1,0 +1,17 @@
+author_state	significant_positive_marker_symbols	exact_feature_symbol_matches	fraction_matched
+CD4 CM	17	17	1
+CD4 effector GZMK	47	47	1
+CD4 EM	16	16	1
+CD4 naïve	28	28	1
+CD4 SCM	44	44	1
+CD8 CM	254	254	1
+CD8 effector GZMK	143	143	1
+CD8 EM GZMK	98	98	1
+CD8 GZMB	243	242	0.995884773662551
+CD8 GZMK PRF1	316	306	0.968354430379747
+CD8 naïve	68	68	1
+CD8 TOX	759	727	0.957839262187088
+Double negative	12	12	1
+Double positive	35	35	1
+gd-like T	326	325	0.996932515337423
+Treg	77	77	1

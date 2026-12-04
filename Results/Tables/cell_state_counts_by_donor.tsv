@@ -1,0 +1,50 @@
+donor_id	condition	author_state	n_cells
+HD2	HD	ambiguous_tied_top_score	11
+HD3	HD	ambiguous_tied_top_score	20
+HD4	HD	ambiguous_tied_top_score	8
+T10	MM	ambiguous_tied_top_score	44
+T11	MM	ambiguous_tied_top_score	7
+T12	MM	ambiguous_tied_top_score	7
+T2	MM	ambiguous_tied_top_score	27
+T4	MM	ambiguous_tied_top_score	1
+T7	MM	ambiguous_tied_top_score	4
+T8	MM	ambiguous_tied_top_score	8
+T9	MM	ambiguous_tied_top_score	3
+HD3	HD	CD4 CM	9
+T9	MM	CD4 CM	1
+HD2	HD	CD4 effector GZMK	377
+HD3	HD	CD4 effector GZMK	215
+HD4	HD	CD4 effector GZMK	927
+T10	MM	CD4 effector GZMK	1111
+T11	MM	CD4 effector GZMK	655
+T12	MM	CD4 effector GZMK	1640
+T2	MM	CD4 effector GZMK	565
+T4	MM	CD4 effector GZMK	238
+T5	MM	CD4 effector GZMK	120
+T7	MM	CD4 effector GZMK	643
+T8	MM	CD4 effector GZMK	1380
+T9	MM	CD4 effector GZMK	295
+HD2	HD	CD4 EM	123
+HD3	HD	CD4 EM	50
+HD4	HD	CD4 EM	158
+T10	MM	CD4 EM	436
+T11	MM	CD4 EM	221
+T12	MM	CD4 EM	109
+T2	MM	CD4 EM	147
+T4	MM	CD4 EM	231
+T5	MM	CD4 EM	70
+T7	MM	CD4 EM	215
+T8	MM	CD4 EM	355
+T9	MM	CD4 EM	27
+HD2	HD	Double negative	77
+HD3	HD	Double negative	23
+HD4	HD	Double negative	39
+T10	MM	Double negative	113
+T11	MM	Double negative	47
+T12	MM	Double negative	43
+T2	MM	Double negative	38
+T4	MM	Double negative	12
+T5	MM	Double negative	7
+T7	MM	Double negative	16
+T8	MM	Double negative	49
+T9	MM	Double negative	12

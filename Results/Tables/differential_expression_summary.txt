@@ -1,0 +1,25 @@
+pydeseq2_version: 0.7.0
+design_formula: ~ condition
+reference_condition: Healthy
+contrast: MM versus Healthy
+paired_model_used: False
+paired_model_reason: The approved cohort has independent 9 MM and 3 healthy donors with no donor represented in both conditions.
+independent_donors: 12
+donors_by_condition: {'Healthy': 3, 'MM': 9}
+n_genes_before_low_expression_filter: 15692
+low_expression_filter: raw count >= 10 in >= 2 donor profiles
+n_genes_tested: 8737
+n_genes_fdr_below_0_05: 1531
+n_significant_up_in_MM: 765
+n_significant_down_in_MM: 766
+n_significant_abs_log2FC_at_least_2: 219
+n_significant_abs_log2FC_at_least_1: 1206
+n_results_with_missing_padj_after_cooks_filter: 7
+independent_filtering: False
+multiple_testing: Benjamini-Hochberg via PyDESeq2
+significance_threshold: adjusted p-value < 0.05
+size_factor_method: median ratio (ratio)
+design_matrix_columns: ['Intercept', 'condition[T.MM]']
+n_cpus: 1
+counts_path: Results/Tables/pseudobulk_counts.tsv
+metadata_path: Results/Tables/pseudobulk_counts_metadata.tsv

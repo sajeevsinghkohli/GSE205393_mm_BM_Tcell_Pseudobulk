@@ -1,0 +1,12 @@
+# Direct Python dependencies for the GSE205393 donor-level pseudobulk workflow.
+# Resolver target: CPython 3.12; see requirements.lock.txt for resolved versions.
+GEOparse
+scanpy
+pydeseq2
+pandas
+numpy
+scipy
+matplotlib
+seaborn
+requests
+ipykernel

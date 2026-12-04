@@ -1,0 +1,22 @@
+status=QC_AND_AUTHOR_SIGNATURE_ANNOTATION_STAGE_COMPLETE
+object_class=Seurat
+assay=RNA;available_layers=counts,data,scale.data;selected_layer=counts
+count_matrix_dimensions_features_by_barcodes=26188x75753
+count_matrix_class=dgCMatrix
+raw_count_values=nonnegative_integer_validated;features=26188;barcodes=75753
+mitochondrial_features_matching_^MT-=13
+stable_id_source=org.Hs.eg.db 3.22.0
+stable_id_unique_mappings=15692
+stable_id_unmapped_or_ambiguous=10496
+author_signature_states=16
+T_lineage_gate=at_least_2_detected_markers_of_TRAC,CD3D,CD3E,CD247
+QC_thresholds=total_RNA_UMI>=200_and_<2500;percent_mitochondrial<10;detected_genes_reported_not_filtered
+target_donors_MM=9;healthy=3
+donors_meeting_100_T_cell_minimum_MM=9;healthy=3
+QC_retained_cells=23980
+QC_retained_T_lineage_candidates=10934
+pseudobulk_aggregation_performed_in_this_stage=NO
+differential_expression_performed_in_this_stage=NO
+peak_pipeline_process_tree_PSS_GiB=4.731
+peak_R_process_RSS_GiB=4.736
+author_signature_sha256=8b5ed5da6c2f05b88925d29af8cd19cafd15ac0f55126bad3567aaa7e34e3b80

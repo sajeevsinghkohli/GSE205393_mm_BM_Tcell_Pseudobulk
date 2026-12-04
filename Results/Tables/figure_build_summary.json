@@ -1,0 +1,56 @@
+{
+  "figure": "Results/Figures/Figure1_four_panel_composite.png",
+  "vector_figure": "Results/Figures/Figure1_four_panel_composite.pdf",
+  "analysis_unit": "independent biological donor",
+  "donors_by_condition": {
+    "MM": 9,
+    "Healthy": 3
+  },
+  "condition_colors": {
+    "Healthy": "#2878A5",
+    "MM": "#D66A32"
+  },
+  "panel_A": {
+    "donors": 12,
+    "pre_qc_cells": 56612,
+    "post_qc_cells": 23980
+  },
+  "panel_B": {
+    "variable_genes_available": 13302,
+    "genes_used": 500,
+    "pc1_variance_percent": 58.05875797105452,
+    "pc2_variance_percent": 14.232110566971853,
+    "normalization": "DESeq2 median-ratio size-factor normalized counts; log2(count + 1); centered by PCA; no gene-wise scaling"
+  },
+  "panel_C": {
+    "genes_in_de_table": 8737,
+    "plotted_finite_padj": 8730,
+    "missing_log2fc_or_padj_omitted": 7,
+    "zero_padj_display_capped": 0,
+    "display_cap_neglog10": 10.47214488092751,
+    "higher_in_MM_fdr_and_effect": 606,
+    "lower_in_MM_fdr_and_effect": 600,
+    "labeled_genes": [
+      "PER1",
+      "BTG1",
+      "PLEK",
+      "CD160"
+    ]
+  },
+  "panel_D": {
+    "panel_genes_requested": 19,
+    "panel_genes_plotted": 17,
+    "panel_genes_absent_or_ambiguous": [
+      "PDCD1",
+      "IFNGR2"
+    ],
+    "zero_variance_genes_assigned_zero_z": [],
+    "normalization": "DESeq2 size-factor normalized donor pseudobulk counts, log2(count + 1), row-wise z-score"
+  },
+  "covariate_limitation": "Unadjusted donor-level model: sex/age could not be linked reliably to analyzed donors; donor-level batch/treatment covariates were unavailable.",
+  "visualization_handling": {
+    "PCA": "Top 500 genes by sample variance among genes with nonzero variance, or all such genes if fewer than 500; log2 size-factor-normalized counts + 1; PCA centers features without gene-wise scaling.",
+    "volcano": "Combined highlight threshold is FDR < 0.05 and absolute log2 fold change >= 1. Missing adjusted p-values are omitted and counted; zero adjusted p-values are display-capped only.",
+    "immune_panel": "Absent/ambiguous mappings are omitted and named in the build summary; zero-variance plotted genes receive z-score 0; heatmap color scale is clipped at +/-2 for display only."
+  }
+}
