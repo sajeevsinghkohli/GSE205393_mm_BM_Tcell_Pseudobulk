@@ -148,16 +148,16 @@ The runner finds its own repository root, changes to it, and selects Python in t
 
 ### Clone and run
 
-**There is no public GitHub repository or clone URL yet**, as requested; therefore a real clone command cannot be supplied without inventing a URL. Once the repository has an approved public GitHub URL, the clone-and-run commands will be:
+**There is now a public GitHub repository**, as requested; therefore a real clone command can be supplied. The clone-and-run commands will be:
 
 ```bash
-git clone https://github.com/<OWNER>/<REPOSITORY>.git
+git clone https://github.com/sajeevsinghkohli/GSE205393_mm_BM_Tcell_Pseudobulk.git
 cd <REPOSITORY>
 # Then run the environment installation commands above and:
 bash run_pipeline.sh
 ```
 
-Replace both placeholders with the actual published owner and repository. Until then, use the supplied project checkout. From its root, run the installation commands above and then `bash run_pipeline.sh`. The runner selects the documented Python 3.12 environment automatically when it is installed at its documented location; set `PYTHON` explicitly only if using a custom environment. The first run automatically downloads the two approved processed/annotation files; subsequent runs revalidate their checksums and reuse them, avoiding repeat downloads.
+From its root, run the installation commands above and then `bash run_pipeline.sh`. The runner selects the documented Python 3.12 environment automatically when it is installed at its documented location; set `PYTHON` explicitly only if using a custom environment. The first run automatically downloads the two approved processed/annotation files; subsequent runs revalidate their checksums and reuse them, avoiding repeat downloads.
 
 ## Reproducibility, resource use, and limitations
 
@@ -174,7 +174,7 @@ Key limitations:
 
 ## AI use and human oversight
 
-AI assistance was used to inspect public GEO/publication materials, draft and revise code and documentation, and help implement the user-approved workflow. The user reviewed and explicitly approved the cohort choice, QC thresholds, marker-based annotation approach, donor-level model, and analysis stages. AI-generated suggestions did not replace the recorded data checks or the user's methodological decisions. See [`Docs/AI_PROMPT_HISTORY.md`](Docs/AI_PROMPT_HISTORY.md), [`Docs/GSE205393_ANALYSIS_PLAN.md`](Docs/GSE205393_ANALYSIS_PLAN.md), and [`Docs/METHODOLOGY_DECISION_LOG.md`](Docs/METHODOLOGY_DECISION_LOG.md); the data and annotation audits are linked above. Interpretations remain subject to human scientific review.
+AI assistance was used to inspect public GEO/publication materials, draft and revise code and documentation, and help implement the user-approved workflow. The user reviewed and explicitly approved the cohort choice, QC thresholds, marker-based annotation approach, donor-level model, and analysis stages. AI-generated suggestions did not replace the recorded data checks or the user's methodological decisions. See [`Docs/AI_PROMPT_HISTORY.md`](Docs/AI_PROMPT_HISTORY.md), [`Docs/GSE205393_ANALYSIS_PLAN.md`](Docs/GSE205393_ANALYSIS_PLAN.md), and [`Docs/METHODOLOGY_DECISION_LOG.md`](Docs/METHODOLOGY_DECISION_LOG.md); the data and annotation audits are linked above. Interpretations remain subject to human scientific review. In addition, the report itself was fully written by the student independently and the research question and specific methodological prompts as can be seen in the prompt summaries, methodological decisions and JSON .chat files all in the above repository were formulated by the student independently with inspiration from the types of specific prompts present in modules 39 and 40 from the BIOM5350 class and from prior knowledge on conducting scRNA sequencing analysis. No analysis decisions were made by the agent without first consulting the student and all specifics regarding dataset use, sample selection, QC, processing, statistics, etc. were specified by the student as can be seen in the aforementioned documentation. 
 
 ## References
 
