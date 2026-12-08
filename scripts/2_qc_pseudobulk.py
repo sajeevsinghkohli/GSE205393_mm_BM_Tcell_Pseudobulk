@@ -77,6 +77,7 @@ symbol_map <- AnnotationDbi::mapIds(
   org.Hs.eg.db::org.Hs.eg.db, keys = features, keytype = "SYMBOL",
   column = "ENSEMBL", multiVals = "list"
 )
+#Keep only unambiguous symbol to Ensembl matching 
 mapped_lists <- lapply(symbol_map, function(x) unique(as.character(x[!is.na(x) & nzchar(x)])))
 ensembl <- vapply(mapped_lists, function(x) if (length(x) == 1L) x[[1]] else NA_character_, character(1))
 map_status <- vapply(mapped_lists, function(x) {
@@ -142,6 +143,7 @@ if (length(stored_values)) for (first in seq.int(1L, length(stored_values), by =
   if (any(invalid)) stop("Raw count layer contains non-finite, negative, or non-integer values")
 }
 rm(stored_values, values, invalid)
+#Identify mitochondrial genes for QC using the MT prefix 
 mito_rows <- grepl("^MT-", feature_symbols)
 if (!any(mito_rows)) stop("No mitochondrial genes matching ^MT- were found in feature names")
 mito_lookup <- mito_rows
@@ -186,6 +188,7 @@ signature_rows <- lapply(signature_genes, function(g) match(g, feature_symbols, 
 signature_rows <- lapply(signature_rows, function(i) unique(i[i > 0L]))
 if (any(lengths(signature_rows) == 0L)) stop(paste("Author signature(s) have no feature matches:",
   paste(names(signature_rows)[lengths(signature_rows) == 0L], collapse = ",")))
+#Record how many published signature markers match the dataset 
 signature_coverage <- data.frame(
   author_state = state_names,
   significant_positive_marker_symbols = lengths(signature_genes),
@@ -195,7 +198,7 @@ signature_coverage <- data.frame(
 )
 utils::write.table(signature_coverage, file.path(output_dir, "author_signature_gene_coverage.tsv"),
             sep = "\t", quote = FALSE, row.names = FALSE)
-
+#Define the markers used for the respective T lineage sets 
 t_markers <- c("TRAC", "CD3D", "CD3E", "CD247")
 t_marker_rows <- match(t_markers, feature_symbols, nomatch = 0L)
 if (any(t_marker_rows == 0L)) stop(paste("T-lineage gate markers missing:", paste(t_markers[t_marker_rows == 0L], collapse = ",")))
@@ -235,6 +238,7 @@ for (i in seq_along(libraries)) {
     } else {
       positive_rows <- integer()
     }
+    #Apply mitochondrial and RNA count QC thresholds 
     pct_mito_k <- if (total_umi[[k]] > 0) 100 * mito_umi[[k]] / total_umi[[k]] else NA_real_
     count_pass[[k]] <- total_umi[[k]] >= 200 & total_umi[[k]] < 2500
     mito_pass[[k]] <- pct_mito_k < 10
@@ -243,12 +247,12 @@ for (i in seq_along(libraries)) {
       marker_n[[k]] <- sum(t_marker_rows %in% positive_rows)
       t_candidate[[k]] <- marker_n[[k]] >= 2L
       if (t_candidate[[k]]) {
-        score <- vapply(signature_rows, function(markers) sum(markers %in% positive_rows) / length(markers), numeric(1))
+        score <- vapply(signature_rows, function(markers) sum(markers %in% positive_rows) / length(markers), numeric(1)) #score each state by fraction of markers detected
         best <- max(score)
         best_indices <- which(abs(score - best) < 1e-12)
         ordered_scores <- sort(score, decreasing = TRUE)
         second <- if (length(ordered_scores) > 1L) ordered_scores[[2L]] else 0
-        if (best <= 0) {
+        if (best <= 0) { #leave cells unassigned when scores are 0 or tied 
           state[[k]] <- "no_signature_detected"
         } else if (length(best_indices) > 1L) {
           state[[k]] <- "ambiguous_tied_top_score"
@@ -326,7 +330,7 @@ if (nrow(t_cells)) {
 } else {
   state_counts <- data.frame(donor_id=character(), condition=character(), author_state=character(), n_cells=integer())
 }
-
+#save cell level annotations and summary tables for downstream analysis 
 utils::write.table(cell_qc, file.path(output_dir, "cell_qc_annotation.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
 utils::write.table(by_library, file.path(output_dir, "cell_qc_summary_by_library.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
 utils::write.table(by_donor, file.path(output_dir, "cell_qc_summary_by_donor.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
@@ -368,7 +372,7 @@ rm(cell_qc, by_library, by_donor, state_counts, t_cells, counts_all, md)
 invisible(gc())
 '''
 
-
+#hash file into system to avoid memory overload 
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -376,7 +380,7 @@ def sha256(path: Path) -> str:
             digest.update(block)
     return digest.hexdigest()
 
-
+#Monitor appropriate memory usage 
 def rss_bytes(pid: int) -> int | None:
     """Return Linux RSS for pid, or None after process exit."""
     try:
@@ -401,7 +405,7 @@ def pipeline_pss_bytes(child_pid: int) -> int:
     """Sum proportional memory for this Python driver and its Rscript child."""
     return (pss_bytes(os.getpid()) or 0) + (pss_bytes(child_pid) or 0)
 
-
+#Use R helper script for downstream analysis 
 def run_r(code: str, script_args: list[str], rscript: str, timeout: int, label: str) -> tuple[str, str, float, float]:
     """Run one R stage while enforcing the memory ceiling."""
     with tempfile.TemporaryDirectory(prefix="gse205393_r_stage_") as temp_dir:
@@ -433,7 +437,7 @@ def run_r(code: str, script_args: list[str], rscript: str, timeout: int, label: 
             raise RuntimeError(f"R {label} stage failed (exit {process.returncode})\n{stdout}\n{stderr}")
         return stdout, stderr, peak_pss / 1024**3, peak_r_rss / 1024**3
 
-
+#Allow commands from the commandline to be used for downstrema analysis 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT)
@@ -444,9 +448,9 @@ def main() -> int:
     args = parser.parse_args()
     input_path, signature_path, output_dir = args.input.resolve(), args.signatures.resolve(), args.output_dir.resolve()
     if not input_path.is_file():
-        parser.error(f"processed Seurat object not found: {input_path}")
+        parser.error(f"processed Seurat object not found: {input_path}") #print error message if unable to locate Seurat object 
     if not signature_path.is_file():
-        parser.error(f"author marker/signature workbook not found: {signature_path}")
+        parser.error(f"author marker/signature workbook not found: {signature_path}") #print error message if unable to locate annotation signatures 
     if shutil.which(args.rscript) is None and not Path(args.rscript).is_file():
         parser.error(f"Rscript executable not found: {args.rscript}")
     signature_hash = sha256(signature_path)
@@ -458,7 +462,7 @@ def main() -> int:
         "cell_qc_annotation.tsv", "cell_qc_summary_by_library.tsv", "cell_qc_summary_by_donor.tsv",
         "cell_state_counts_by_donor.tsv", "author_signature_gene_coverage.tsv", "feature_id_map.tsv",
         "qc_annotation_status.txt",
-    ]
+    ] #create specific files for supplementary tables and respective data 
     with tempfile.TemporaryDirectory(prefix=".qc_annotation_stage_", dir=output_dir) as staged:
         staged_dir = Path(staged)
         feature_path = staged_dir / "feature_symbols.txt"
@@ -470,20 +474,20 @@ def main() -> int:
             raise RuntimeError(f"Feature extraction did not produce {feature_path}\n{extraction_out}\n{extraction_err}")
         mapping_out, mapping_err, mapping_pss_peak, mapping_rss_peak = run_r(
             R_MAP_FEATURES, [str(feature_path), str(feature_map_path)], args.rscript, args.timeout, "stable-id-mapping"
-        )
+        ) #error handling suggesting feature extraction did not produce expected output values 
         if not feature_map_path.is_file():
             raise RuntimeError(f"Stable-ID mapping did not produce {feature_map_path}\n{mapping_out}\n{mapping_err}")
         stdout, stderr, qc_pss_peak, qc_rss_peak = run_r(
             R_QC, [str(input_path), str(signature_path), str(staged_dir), str(feature_map_path)],
             args.rscript, args.timeout, "qc-annotation"
-        )
+        ) #error mapping suggesting ID handling did not produce necessary metrics for analysis purposes 
         peak_pss_gib = max(extraction_pss_peak, mapping_pss_peak, qc_pss_peak)
         peak_r_rss_gib = max(extraction_rss_peak, mapping_rss_peak, qc_rss_peak)
         for name in output_names:
             if not (staged_dir / name).is_file():
                 raise RuntimeError(f"R stage did not produce expected output: {name}")
         status_path = staged_dir / "qc_annotation_status.txt"
-        with status_path.open("a", encoding="utf-8") as handle:
+        with status_path.open("a", encoding="utf-8") as handle: #memory metrics outputted 
             handle.write(f"peak_pipeline_process_tree_PSS_GiB={peak_pss_gib:.3f}\n")
             handle.write(f"peak_R_process_RSS_GiB={peak_r_rss_gib:.3f}\n")
             handle.write(f"author_signature_sha256={signature_hash}\n")
@@ -502,7 +506,7 @@ def main() -> int:
             print("R messages:", message.strip(), file=sys.stderr)
     for name in output_names:
         print(f"OUTPUT\t{output_dir / name}")
-    print("QC and author-signature annotation complete. No pseudobulk or DE was performed.")
+    print("QC and author-signature annotation complete. No pseudobulk or DE was performed.") #message suggesting all steps up to pseudobulk so all QC and marker extraction processes ran successfully 
     return 0
 
 
