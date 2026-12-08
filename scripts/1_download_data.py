@@ -31,7 +31,7 @@ import zipfile
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-
+# Source files and integrity checks for reproducible data acquisition
 URL = (
     "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE205nnn/GSE205393/"
     "suppl/GSE205393_sc_BM_T_humans.RDS.gz"
@@ -48,7 +48,7 @@ SIGNATURE_SHA256 = "8b5ed5da6c2f05b88925d29af8cd19cafd15ac0f55126bad3567aaa7e34e
 DEFAULT_DESTINATION = Path(__file__).resolve().parents[1] / "Data" / "raw"
 MAX_RSS_BYTES = 4 * 1024**3  # leave at least 1 GiB under the project RAM ceiling
 
-
+#Source metadata to ensure appropriate data/file type 
 def remote_metadata(url: str) -> tuple[int, str]:
     """Return remote length and MIME type without downloading the body."""
     request = Request(url, method="HEAD", headers={"User-Agent": "GSE205393-reproducible-pipeline/1.0"})
@@ -58,7 +58,7 @@ def remote_metadata(url: str) -> tuple[int, str]:
             raise RuntimeError("GEO did not provide a successful HEAD response with Content-Length")
         return int(length), response.headers.get_content_type()
 
-
+#Hash files into chunks to avoid loading large downloads into memory
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -66,24 +66,25 @@ def sha256_file(path: Path) -> str:
             digest.update(block)
     return digest.hexdigest()
 
-
+#Download necessary data from appropriate source 
 def download(url: str, destination: Path, expected_bytes: int, expected_sha256: str) -> bool:
     """Stream to a temporary sibling and atomically install on full completion.
 
     Returns True if bytes were downloaded, False when a same-sized existing
     file was reused. A partial download is never named as the final file.
     """
+    #Reuse an existing file only if size and check sum match 
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists() and destination.stat().st_size == expected_bytes:
         if sha256_file(destination) == expected_sha256:
             return False
     if destination.exists():
         destination.unlink()
-
+    #Download to temporary file so no incomplete transfer 
     temporary = destination.with_name(destination.name + ".part")
     if temporary.exists():
         temporary.unlink()
-
+    #access necessary Geo data for subsequent downstream analysis 
     request = Request(url, headers={"User-Agent": "GSE205393-reproducible-pipeline/1.0"})
     received = 0
     try:
@@ -101,6 +102,7 @@ def download(url: str, destination: Path, expected_bytes: int, expected_sha256: 
                 received += len(block)
             output.flush()
             os.fsync(output.fileno())
+        #Verify complete file transfer
         if received != expected_bytes:
             raise RuntimeError(f"Incomplete transfer: received {received:,} of {expected_bytes:,} bytes")
         observed_sha256 = sha256_file(temporary)
@@ -121,14 +123,14 @@ def download(url: str, destination: Path, expected_bytes: int, expected_sha256: 
             temporary.unlink(missing_ok=True)
         raise
 
-
+#ensure gzip path for data is functioning appropriately 
 def validate_gzip(path: Path) -> None:
     """Read the complete gzip stream, checking its trailer/CRC and truncation."""
     with gzip.open(path, "rb") as handle:
         while handle.read(8 * 1024 * 1024):
             pass
 
-
+#Ensure the required xlsx file is present and available for downstream analysis 
 def validate_xlsx(path: Path) -> None:
     """Validate the complete XLSX ZIP archive and required workbook parts."""
     with zipfile.ZipFile(path) as archive:
@@ -140,7 +142,7 @@ def validate_xlsx(path: Path) -> None:
         if missing:
             raise RuntimeError(f"XLSX workbook is missing required parts: {sorted(missing)}")
 
-
+#Ensure the appropriate memory amount is being used by the ongoing process
 def current_rss_bytes(pid: int) -> int | None:
     """Read Linux VmRSS for the R process; return None if it has exited."""
     try:
@@ -150,7 +152,7 @@ def current_rss_bytes(pid: int) -> int | None:
     match = re.search(r"^VmRSS:\s+(\d+)\s+kB$", status, flags=re.MULTILINE)
     return int(match.group(1)) * 1024 if match else 0
 
-
+#Use a separate R process to verify that the compressed object can be read 
 def validate_rds(path: Path, rscript: str, max_rss_bytes: int, timeout: int) -> str:
     """Deserialize via base R while monitoring RSS; return a concise status."""
     r_code = r'''
@@ -199,6 +201,7 @@ invisible(gc())
 
 
 def main() -> int:
+    #allow paths and validation settings to be configured from the command line 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--destination", type=Path, default=DEFAULT_DESTINATION,
                         help="directory for the one processed GEO RDS (default: project Data/raw)")
@@ -208,24 +211,24 @@ def main() -> int:
     parser.add_argument("--skip-rds-read-check", action="store_true",
                         help="check downloaded gzip integrity only; do not deserialize the RDS")
     args = parser.parse_args()
-
+    #Confirm R is available 
     if shutil.which(args.rscript) is None and not Path(args.rscript).is_file():
         parser.error(f"Rscript executable not found: {args.rscript}")
     try:
-        remote_bytes, mime_type = remote_metadata(URL)
+        remote_bytes, mime_type = remote_metadata(URL) #confirm GEO matches appropriate source 
         if remote_bytes != EXPECTED_BYTES:
             raise RuntimeError(
                 f"GEO file size changed: expected {EXPECTED_BYTES:,} bytes from reviewed listing, "
                 f"current HEAD reports {remote_bytes:,}; refusing an unreviewed file change."
             )
-        if mime_type not in {"application/x-gzip", "application/gzip", "application/octet-stream"}:
+        if mime_type not in {"application/x-gzip", "application/gzip", "application/octet-stream"}: #reject unexpected file formats 
             raise RuntimeError(f"Unexpected GEO MIME type: {mime_type}")
 
-        destination = args.destination.expanduser().resolve() / FILENAME
+        destination = args.destination.expanduser().resolve() / FILENAME #download expression data or reuse local copy 
         did_download = download(URL, destination, remote_bytes, EXPECTED_SHA256)
-        if destination.stat().st_size != remote_bytes:
+        if destination.stat().st_size != remote_bytes: #confirm local copy contains expected number of bytes 
             raise RuntimeError("Final file size does not match GEO Content-Length")
-        validate_gzip(destination)
+        validate_gzip(destination) #check integrity of compressed file 
         checksum = sha256_file(destination)
         print(f"EXPRESSION_DOWNLOAD_STATUS={'downloaded' if did_download else 'checksum-matching file reused'}")
         print(f"SOURCE_URL={URL}")
@@ -235,7 +238,7 @@ def main() -> int:
         print("FORMAT=GZIP-compressed R serialization (.RDS.gz; Seurat object)")
         print("GZIP_STREAM=complete; decompressed to EOF with CRC/trailer validated")
         print(f"SHA256={checksum}")
-        if args.skip_rds_read_check:
+        if args.skip_rds_read_check: #Verify R can deserialize the object 
             print("RDS_READ=skipped by command-line option")
         else:
             print(f"RDS_READ={validate_rds(destination, args.rscript, MAX_RSS_BYTES, args.timeout_seconds)}")
@@ -248,7 +251,7 @@ def main() -> int:
             raise RuntimeError(f"Unexpected marker workbook MIME type: {signature_mime}")
         signature_downloaded = download(
             SIGNATURE_URL, signature_destination, signature_length, SIGNATURE_SHA256
-        )
+        ) #retrieve author marker workbook for subsequent annotation
         validate_xlsx(signature_destination)
         print(f"SIGNATURE_DOWNLOAD_STATUS={'downloaded' if signature_downloaded else 'checksum-matching file reused'}")
         print(f"SIGNATURE_SOURCE_URL={SIGNATURE_URL}")
