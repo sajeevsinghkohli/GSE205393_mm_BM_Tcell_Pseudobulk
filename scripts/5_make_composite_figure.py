@@ -20,7 +20,7 @@ from pathlib import Path
 
 import matplotlib
 
-matplotlib.use("Agg")
+matplotlib.use("Agg") #non-interactive plotting back end for script based figure generation 
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -29,7 +29,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 from sklearn.decomposition import PCA
 
-
+#define project paths and create figure output directory 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "Results" / "Tables"
 FIGURES = ROOT / "Results" / "Figures"
@@ -42,6 +42,7 @@ SIZE_FACTORS_PATH = TABLES / "deseq2_sample_statistics.tsv"
 DE_PATH = TABLES / "differential_expression_all_genes.tsv"
 PANEL_PATH = TABLES / "predefined_immune_gene_panel.tsv"
 
+#Keep condition colors and visualization thresholds consistent across panels 
 HEALTHY = "Healthy"
 MM = "MM"
 CONDITION_COLORS = {HEALTHY: "#2878A5", MM: "#D66A32"}
@@ -53,6 +54,7 @@ FDR_THRESHOLD = 0.05
 VOLCANO_EFFECT_THRESHOLD = 1.0
 PCA_TOP_VARIABLE = 500
 
+#Preserve the predefined immune gene categories and ordering
 PANEL_CATEGORIES = [
     ("Exhaustion associated", ["PDCD1", "TIGIT", "LAG3", "HAVCR2", "TOX"]),
     ("Cytotoxicity", ["GZMB", "GZMK", "PRF1", "NKG7", "GNLY"]),
@@ -69,11 +71,11 @@ CATEGORY_COLORS = {
 
 def read_tsv(path: Path) -> pd.DataFrame:
     if not path.is_file():
-        raise FileNotFoundError(f"Required saved analysis output is missing: {path}")
+        raise FileNotFoundError(f"Required saved analysis output is missing: {path}") #required upstream tsv file is missing 
     return pd.read_csv(path, sep="\t", na_values=["NA", "NaN", ""], keep_default_na=True)
 
 
-def validate_donor_metadata(metadata: pd.DataFrame) -> pd.DataFrame:
+def validate_donor_metadata(metadata: pd.DataFrame) -> pd.DataFrame: #validate saved metadata represent the approved cohort 
     required = {"sample_id", "donor_id", "condition", "n_retained_T_cells"}
     missing = required.difference(metadata.columns)
     if missing:
@@ -89,7 +91,7 @@ def validate_donor_metadata(metadata: pd.DataFrame) -> pd.DataFrame:
     return metadata
 
 
-def setup_panel(ax: plt.Axes, letter: str, title: str) -> None:
+def setup_panel(ax: plt.Axes, letter: str, title: str) -> None: #set up basic characteristics of panel for plotting including font, size
     ax.set_title(title, loc="left", fontsize=12, fontweight="bold", pad=9)
     ax.text(-0.10, 1.04, letter, transform=ax.transAxes, ha="left", va="bottom",
             fontsize=16, fontweight="bold")
@@ -114,7 +116,7 @@ def panel_a(ax: plt.Axes) -> dict:
     if len(qc_donor) != len(metadata):
         raise ValueError("QC donor set does not match the donor-level pseudobulk cohort.")
 
-    x = np.arange(len(qc_donor))
+    x = np.arange(len(qc_donor)) #draw paired before QC and retained cell bars for each donor 
     width = 0.36
     before_bars, after_bars = [], []
     for i, row in qc_donor.iterrows():
@@ -141,7 +143,7 @@ def panel_a(ax: plt.Axes) -> dict:
 
 
 def panel_b(ax: plt.Axes, counts: pd.DataFrame, metadata: pd.DataFrame,
-            size_factors: pd.DataFrame) -> dict:
+            size_factors: pd.DataFrame) -> dict: #validate saved DEseq2 size factors and align them with donor profiles 
     sf = size_factors[["sample_id", "size_factor"]].copy()
     sf["size_factor"] = pd.to_numeric(sf["size_factor"], errors="raise")
     if sf["sample_id"].duplicated().any() or (sf["size_factor"] <= 0).any():
@@ -152,9 +154,9 @@ def panel_b(ax: plt.Axes, counts: pd.DataFrame, metadata: pd.DataFrame,
     if set(counts.index) != set(metadata["sample_id"]):
         raise ValueError("Pseudobulk count rows do not match donor metadata.")
     counts = counts.loc[metadata["sample_id"]]
-    norm = counts.div(sf.to_numpy(), axis=0)
+    norm = counts.div(sf.to_numpy(), axis=0) #normalize counts by size factor and log transform for PCA 
     lognorm = np.log2(norm + 1.0)
-    variances = lognorm.var(axis=0, ddof=1)
+    variances = lognorm.var(axis=0, ddof=1) #select up to 500 genes with highest nonzero sample variance 
     variable = variances[variances > 0].sort_values(ascending=False, kind="mergesort")
     n_select = min(PCA_TOP_VARIABLE, len(variable))
     if n_select < 2:
@@ -202,6 +204,7 @@ def panel_c(ax: plt.Axes, de: pd.DataFrame) -> dict:
     de = de.copy()
     de["log2_fold_change"] = pd.to_numeric(de["log2_fold_change"], errors="coerce")
     de["adjusted_p_value"] = pd.to_numeric(de["adjusted_p_value"], errors="coerce")
+    #Omit genes missing fold changes or adjusted p values from the volcano plot
     valid = de["log2_fold_change"].notna() & de["adjusted_p_value"].notna()
     plot = de.loc[valid].copy()
     missing = int((~valid).sum())
@@ -213,6 +216,7 @@ def panel_c(ax: plt.Axes, de: pd.DataFrame) -> dict:
     display_cap = max(display_cap, 1.0)
     padj_plot = plot["adjusted_p_value"].clip(lower=10.0 ** (-display_cap))
     plot["neglog10_padj_display"] = -np.log10(padj_plot)
+    #Highlight genes meeting both the FDR and effect size thresholds
     combined = ((plot["adjusted_p_value"] < FDR_THRESHOLD) &
                 (plot["log2_fold_change"].abs() >= VOLCANO_EFFECT_THRESHOLD))
     plot["category"] = "Other tested genes"
@@ -269,7 +273,7 @@ def panel_d(ax: plt.Axes, counts: pd.DataFrame, metadata: pd.DataFrame,
     panel["gene_symbol"] = panel["gene_symbol"].astype(str)
     panel["ensembl_gene_id"] = panel["ensembl_gene_id"].astype(str)
     count_gene_ids = set(counts.columns)
-    mapped = panel.loc[(panel["panel_status"] == "tested") &
+    mapped = panel.loc[(panel["panel_status"] == "tested") & #Restrict heatmap to tested panel genes in count matrix 
                        panel["ensembl_gene_id"].isin(count_gene_ids)].copy()
     available_ids = set(mapped["ensembl_gene_id"])
     absent_rows = panel.loc[~panel["ensembl_gene_id"].isin(count_gene_ids) |
@@ -299,9 +303,9 @@ def panel_d(ax: plt.Axes, counts: pd.DataFrame, metadata: pd.DataFrame,
                     row_ids.append(ensembl_id)
                     category_order.append(cat)
 
-    if not row_ids:
+    if not row_ids: 
         raise ValueError("No uniquely mapped predefined panel genes are present in the count matrix.")
-    matrix = lognorm.loc[:, row_ids].T
+    matrix = lognorm.loc[:, row_ids].T #calculate gene-wise Z scores across independent donors 
     row_mean = matrix.mean(axis=1)
     row_sd = matrix.std(axis=1, ddof=1)
     zero_variance = row_sd.isna() | (row_sd == 0)
@@ -316,13 +320,13 @@ def panel_d(ax: plt.Axes, counts: pd.DataFrame, metadata: pd.DataFrame,
     ax.tick_params(axis="y", labelsize=7.5, length=0)
     ax.tick_params(axis="x", labelsize=7.5)
     ax.set_xlabel("Independent donor")
-    ax.set_ylabel("Predefined immune gene panel")
+    ax.set_ylabel("Predefined immune gene panel") #set labels and axes titles, ranges, and ticks
     for y in category_positions:
         ax.axhline(y, color="white", linewidth=1.4)
     for label, color in zip(ax.get_yticklabels(), [CATEGORY_COLORS[c] for c in category_order]):
-        label.set_color(color)
+        label.set_color(color) #set colors for panel display 
     cbar = ax.figure.colorbar(image, ax=ax, fraction=0.045, pad=0.02)
-    cbar.set_label("Row z-score", fontsize=7)
+    cbar.set_label("Row z-score", fontsize=7) #text label for chart 
     cbar.ax.tick_params(labelsize=7)
     # Column condition bar above the heatmap; gene categories are encoded by
     # the colored tick labels and legend and separated by white rules.
@@ -336,7 +340,7 @@ def panel_d(ax: plt.Axes, counts: pd.DataFrame, metadata: pd.DataFrame,
                                          Patch(color=CONDITION_COLORS[MM], label="MM")],
                                  frameon=False, fontsize=7, title="Condition strip", title_fontsize=7,
                                  loc="upper left", bbox_to_anchor=(1.20, 1.0))
-    ax.add_artist(condition_legend)
+    ax.add_artist(condition_legend) #add legend for panel d with immune signature information 
     category_handles = [Patch(color=CATEGORY_COLORS[category], label=category)
                         for category in dict.fromkeys(category_order)]
     category_legend = ax.legend(handles=category_handles, frameon=False, fontsize=6.2,
@@ -351,6 +355,7 @@ def panel_d(ax: plt.Axes, counts: pd.DataFrame, metadata: pd.DataFrame,
 
 
 def main() -> None:
+    #load saved analysis outputs without refitting differential expression 
     counts = read_tsv(COUNT_PATH).set_index("sample_id")
     metadata = validate_donor_metadata(read_tsv(METADATA_PATH))
     de = read_tsv(DE_PATH)
@@ -366,7 +371,7 @@ def main() -> None:
     if not set(de["ensembl_gene_id"].dropna()).issubset(set(counts.columns)):
         raise ValueError("DE gene identifiers do not all map to pseudobulk count columns.")
 
-    plt.rcParams.update({
+    plt.rcParams.update({ #set consistent figure styling 
         "font.family": "DejaVu Sans", "font.size": 8.5,
         "axes.labelsize": 8.5, "axes.titlesize": 12,
         "figure.facecolor": "white", "axes.facecolor": "white",
@@ -375,7 +380,7 @@ def main() -> None:
     fig, axes = plt.subplots(2, 2, figsize=(13.2, 10.2), constrained_layout=False)
     fig.subplots_adjust(left=0.09, right=0.77, bottom=0.17, top=0.91, wspace=0.42, hspace=0.40)
 
-    setup_panel(axes[0, 0], "A", "Cell QC by independent donor")
+    setup_panel(axes[0, 0], "A", "Cell QC by independent donor") #populate panels using valid analysis inputs 
     summary_a = panel_a(axes[0, 0])
     setup_panel(axes[0, 1], "B", "Donor-level PCA")
     summary_b = panel_b(axes[0, 1], counts, metadata, size_factors)
@@ -395,7 +400,7 @@ def main() -> None:
     fig.savefig(pdf_path)
     plt.close(fig)
 
-    summary = {
+    summary = { #Record panel statistics and visualization decisions for reproducibility 
         "figure": str(png_path.relative_to(ROOT)),
         "vector_figure": str(pdf_path.relative_to(ROOT)),
         "analysis_unit": "independent biological donor",
