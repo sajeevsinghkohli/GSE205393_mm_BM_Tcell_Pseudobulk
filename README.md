@@ -152,7 +152,7 @@ The runner finds its own repository root, changes to it, and selects Python in t
 
 ```bash
 git clone https://github.com/sajeevsinghkohli/GSE205393_mm_BM_Tcell_Pseudobulk.git
-cd <REPOSITORY>
+cd GSE205393_mm_BM_Tcell_Pseudobulk
 # Then run the environment installation commands above and:
 bash run_pipeline.sh
 ```
